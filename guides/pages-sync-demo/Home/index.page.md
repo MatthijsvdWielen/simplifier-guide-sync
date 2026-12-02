@@ -7,4 +7,4 @@ This guide is written in Simplifier's IG editor. Its FHIR resources live in GitH
 
 Try it: change this sentence, run the workflow in GitHub, and look at the new commit on the `simplifier` branch.
 
-Last edited: (change me)
+Last edited: 15:25 02-12-2026
