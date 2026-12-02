@@ -1,0 +1,6 @@
+title: Pages Sync Demo
+description: A small guide that shows how pages edited in Simplifier reach GitHub.
+version: 0.1.0
+style-root: project
+style-name: custom
+numbered-headings: false

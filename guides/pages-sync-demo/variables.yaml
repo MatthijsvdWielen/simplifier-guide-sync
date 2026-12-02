@@ -1,0 +1,9 @@
+# Rendering settings
+expand: yes
+
+# Guide details
+guide-url-key: pages-sync-demo
+guide-status: draft
+publisher-name: Example Publisher
+publisher-url: https://example.org
+publish-box: This guide is a demo of the Simplifier pages sync. It is not meant for implementation.

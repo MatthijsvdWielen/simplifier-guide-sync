@@ -1,0 +1,8 @@
+- name: Home
+  filename: index.page.md
+- name: How it works
+  filename: how-it-works.page.md
+- name: Patient profile
+  filename: patient-profile.page.md
+- name: Images
+  filename: images

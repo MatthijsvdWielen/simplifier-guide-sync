@@ -1,0 +1,14 @@
+/* Demo custom style: a coloured top bar, so it's easy to see the custom style is in use. */
+#ig-view-twolevelmenu .header {
+    border-top: 6px solid #e8692b;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+table th,
+table td {
+    border: 1px solid #d0d0d0;
+    padding: 4px 8px;
+}

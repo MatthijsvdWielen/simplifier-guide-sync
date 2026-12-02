@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" font-family="Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect x="20" y="20" width="200" height="180" rx="10" fill="#f3f6fb" stroke="#4a6fa5"/>
+  <text x="120" y="45" text-anchor="middle" font-weight="bold">GitHub</text>
+  <rect x="40" y="65" width="160" height="50" rx="6" fill="#fff" stroke="#4a6fa5"/>
+  <text x="120" y="88" text-anchor="middle">main</text>
+  <text x="120" y="106" text-anchor="middle" font-size="12">FHIR resources</text>
+  <rect x="40" y="130" width="160" height="50" rx="6" fill="#fff" stroke="#e8692b"/>
+  <text x="120" y="153" text-anchor="middle">simplifier</text>
+  <text x="120" y="171" text-anchor="middle" font-size="12">copy of the guide</text>
+  <rect x="420" y="20" width="200" height="180" rx="10" fill="#fdf3ee" stroke="#e8692b"/>
+  <text x="520" y="45" text-anchor="middle" font-weight="bold">Simplifier</text>
+  <rect x="440" y="65" width="160" height="50" rx="6" fill="#fff" stroke="#4a6fa5"/>
+  <text x="520" y="88" text-anchor="middle">Resources</text>
+  <text x="520" y="106" text-anchor="middle" font-size="12">imported</text>
+  <rect x="440" y="130" width="160" height="50" rx="6" fill="#fff" stroke="#e8692b"/>
+  <text x="520" y="153" text-anchor="middle">Guide</text>
+  <text x="520" y="171" text-anchor="middle" font-size="12">edited in the IG editor</text>
+  <line x1="200" y1="90" x2="436" y2="90" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="318" y="82" text-anchor="middle" font-size="12">GitHub link (import)</text>
+  <line x1="440" y1="155" x2="204" y2="155" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="318" y="147" text-anchor="middle" font-size="12">workflow (Firely Terminal)</text>
+</svg>
