@@ -1,0 +1,33 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "demo-patient",
+  "url": "https://example.org/fhir/StructureDefinition/demo-patient",
+  "name": "DemoPatient",
+  "title": "Demo Patient",
+  "status": "draft",
+  "description": "A Patient profile for the Simplifier pages sync demo. Name and birth date are required.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Patient",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Patient",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Patient",
+        "path": "Patient"
+      },
+      {
+        "id": "Patient.name",
+        "path": "Patient.name",
+        "min": 1
+      },
+      {
+        "id": "Patient.birthDate",
+        "path": "Patient.birthDate",
+        "min": 1
+      }
+    ]
+  }
+}

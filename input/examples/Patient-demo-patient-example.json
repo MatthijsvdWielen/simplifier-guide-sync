@@ -1,0 +1,18 @@
+{
+  "resourceType": "Patient",
+  "id": "demo-patient-example",
+  "meta": {
+    "profile": [
+      "https://example.org/fhir/StructureDefinition/demo-patient"
+    ]
+  },
+  "name": [
+    {
+      "family": "Example",
+      "given": [
+        "Alex"
+      ]
+    }
+  ],
+  "birthDate": "1980-01-01"
+}

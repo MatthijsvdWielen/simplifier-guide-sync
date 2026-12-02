@@ -1,0 +1,26 @@
+# Copies the guide from the Simplifier project to the 'simplifier' branch.
+# Started by hand: Actions -> Sync Simplifier pages -> Run workflow.
+name: Sync Simplifier pages
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: sync-simplifier-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The action isn't published yet, so this repository holds a copy of it.
+      - uses: ./.github/actions/simplifier-pages-sync
+        with:
+          project-key: 'simpifier-guide-sync'   # the production demo project's URL key
+          simplifier-username: ${{ secrets.SIMPLIFIER_USERNAME }}
+          simplifier-password: ${{ secrets.SIMPLIFIER_PASSWORD }}
+          mode: 'branch'

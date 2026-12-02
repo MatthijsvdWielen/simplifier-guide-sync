@@ -1,0 +1,182 @@
+name: 'Simplifier pages sync'
+description: 'Stores implementation guides edited in Simplifier.net in the repository, as a pull request or on a separate branch.'
+author: 'Firely'
+branding:
+  icon: 'book-open'
+  color: 'orange'
+
+inputs:
+  project-key:
+    description: 'URL key of the Simplifier project (from the project address, not the title).'
+    required: true
+  simplifier-username:
+    description: 'Email of a Simplifier account with access to the project. Pass it from a secret.'
+    required: true
+  simplifier-password:
+    description: 'Password of that Simplifier account. Pass it from a secret.'
+    required: true
+  mode:
+    description: 'pull-request: propose the pages to the checked-out branch as a pull request. branch: store the pages on a separate, permanent branch that holds only the pages.'
+    required: false
+    default: 'pull-request'
+  exclude:
+    description: 'Files to leave out, one pattern per line, relative to the guide folder. For example Home/images/* or styles/*. Branch mode copies the whole guide folder; pull-request mode only pages.'
+    required: false
+    default: ''
+  github-token:
+    description: 'Token used to push the branch and open the pull request (pull-request mode). The default token cannot trigger other workflows. In branch mode the push uses the token of actions/checkout.'
+    required: false
+    default: ${{ github.token }}
+  branch:
+    description: 'pull-request mode: branch that holds the pull request, recreated on every run (default simplifier/guides). branch mode: the permanent branch that stores the pages (default simplifier). Never the checked-out or default branch.'
+    required: false
+    default: ''
+  simplifier-environment:
+    description: 'Firely internal, for testing: production or staging. Customers leave this out.'
+    required: false
+    default: 'production'
+  terminal-version:
+    description: 'Firely Terminal version to install.'
+    required: false
+    default: '3.5.0'
+
+outputs:
+  pull-request-number:
+    description: 'Number of the pull request, if one was created or updated.'
+    value: ${{ steps.pr.outputs.pull-request-number }}
+  pull-request-url:
+    description: 'Address of the pull request, if one was created or updated.'
+    value: ${{ steps.pr.outputs.pull-request-url }}
+  pull-request-operation:
+    description: 'What happened to the pull request: created, updated, closed or none.'
+    value: ${{ steps.pr.outputs.pull-request-operation }}
+  deleted-count:
+    description: 'Number of files deleted, in the pull request or on the branch.'
+    value: ${{ steps.copy.outputs.deleted || steps.store.outputs.deleted }}
+  branch-operation:
+    description: 'Branch mode only: what happened to the branch: created, updated or none.'
+    value: ${{ steps.store.outputs.operation }}
+  commit-sha:
+    description: 'Branch mode only: the new commit on the branch, empty when nothing changed.'
+    value: ${{ steps.store.outputs.commit }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check the inputs
+      id: inputs
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        if [[ "$RUNNER_OS" != "Linux" ]]; then
+          echo "::warning::This action is tested on GitHub-hosted Ubuntu runners only."
+        fi
+        if [[ "$MODE" != "pull-request" && "$MODE" != "branch" ]]; then
+          echo "::error::mode must be 'pull-request' or 'branch', not '$MODE'."
+          exit 1
+        fi
+        if [[ ! -d "$GITHUB_WORKSPACE/.git" ]]; then
+          echo "::error::No repository checkout found. Add 'uses: actions/checkout@v4' before this action."
+          exit 1
+        fi
+        if [[ -z "$BRANCH" ]]; then
+          if [[ "$MODE" == "branch" ]]; then BRANCH="simplifier"; else BRANCH="simplifier/guides"; fi
+        fi
+        echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Install Firely Terminal
+      shell: bash
+      env:
+        TERMINAL_VERSION: ${{ inputs.terminal-version }}
+      run: |
+        set -euo pipefail
+        # 'update' changes the version if the runner already has Terminal (self-hosted runners).
+        dotnet tool install -g firely.terminal --version "$TERMINAL_VERSION" \
+          || dotnet tool update -g firely.terminal --version "$TERMINAL_VERSION"
+        echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+    - name: Download the Simplifier project (read only)
+      shell: bash
+      env:
+        PROJECT_KEY: ${{ inputs.project-key }}
+        SIMPLIFIER_USERNAME: ${{ inputs.simplifier-username }}
+        SIMPLIFIER_PASSWORD: ${{ inputs.simplifier-password }}
+        SIMPLIFIER_ENVIRONMENT: ${{ inputs.simplifier-environment }}
+      run: |
+        set -euo pipefail
+        case "$SIMPLIFIER_ENVIRONMENT" in
+          production|staging) fhir config environment "$SIMPLIFIER_ENVIRONMENT" ;;
+          *) echo "::error::simplifier-environment must be 'production' or 'staging'."; exit 1 ;;
+        esac
+        fhir login email="$SIMPLIFIER_USERNAME" password="$SIMPLIFIER_PASSWORD"
+        rm -rf "$RUNNER_TEMP/simplifier"
+        cd "$RUNNER_TEMP"
+        # Only 'clone' is used: 'push' and 'sync' would upload to Simplifier.
+        fhir project clone "$PROJECT_KEY" simplifier
+
+    - name: Sign out of Simplifier
+      if: always()
+      shell: bash
+      # Removes the saved Simplifier sign-in, so later jobs on a shared runner can't use it.
+      run: fhir logout || true
+
+    - name: Store the guides on the branch
+      id: store
+      if: inputs.mode == 'branch'
+      shell: bash
+      env:
+        BRANCH: ${{ steps.inputs.outputs.branch }}
+        PROJECT_KEY: ${{ inputs.project-key }}
+        EXCLUDE: ${{ inputs.exclude }}
+      run: |
+        set -euo pipefail
+        result=$(bash "$GITHUB_ACTION_PATH/scripts/push-branch.sh" "$RUNNER_TEMP/simplifier" "$GITHUB_WORKSPACE" \
+          "$BRANCH" "docs: guides from Simplifier project $PROJECT_KEY")
+        echo "$result" >> "$GITHUB_OUTPUT"
+        deleted=$(echo "$result" | sed -n 's/^deleted=//p')
+        if [[ "$deleted" != "0" ]]; then
+          echo "::warning::Deleted $deleted file(s) on $BRANCH that no longer exist in Simplifier. They stay in the branch's history."
+        fi
+
+    - name: Copy the IG page files
+      id: copy
+      if: inputs.mode == 'pull-request'
+      shell: bash
+      env:
+        EXCLUDE: ${{ inputs.exclude }}
+      run: |
+        set -euo pipefail
+        deleted=$(bash "$GITHUB_ACTION_PATH/scripts/copy-pages.sh" "$RUNNER_TEMP/simplifier" "$GITHUB_WORKSPACE")
+        echo "deleted=$deleted" >> "$GITHUB_OUTPUT"
+        if [[ "$deleted" != "0" ]]; then
+          echo "::warning::The pull request deletes $deleted page file(s) that no longer exist in Simplifier."
+        fi
+
+    - name: Open, update or close the pull request
+      id: pr
+      if: inputs.mode == 'pull-request'
+      uses: peter-evans/create-pull-request@v7
+      with:
+        token: ${{ inputs.github-token }}
+        branch: ${{ steps.inputs.outputs.branch }}
+        delete-branch: true
+        add-paths: guides/**
+        commit-message: 'docs: update IG pages from Simplifier'
+        author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+        title: >-
+          ${{ steps.copy.outputs.deleted != '0'
+              && format('⚠️ IG pages from Simplifier (removes {0} file(s))', steps.copy.outputs.deleted)
+              || '📝 IG pages from Simplifier' }}
+        body: |
+          IG pages edited in Simplifier project `${{ inputs.project-key }}`.
+          Only `*.md`, `toc.yaml` and `guide.yaml` under `guides/` are included.
+          ${{ steps.copy.outputs.deleted != '0' && '**Warning:** this pull request deletes page files. Check the deleted files before merging.' || '' }}
+
+          _Created by [Simplifier pages sync](https://github.com/FirelyTeam/simplifier-pages-sync)._
